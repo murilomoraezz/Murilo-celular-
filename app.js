@@ -443,51 +443,71 @@ $("btnMenu").onclick = () => { $("menuInfo").textContent = `${LISTA.length} clie
 $("btnComoInstalar").onclick = () => { $("comoInstalar").hidden = !$("comoInstalar").hidden; };
 $("btnSair").onclick = () => { if (!confirm("Desconectar este celular? Para voltar, cole o código de conexão de novo.")) return; NUVEM.desconectar(); location.reload(); };
 
-// ---------------------------------------------------------------- atualizar pelo Quali (pela nuvem, sem o PC)
-// Só roda quando você aperta o botão. Um CPF a cada 10 s. Deixe o app aberto e a tela ligada até terminar.
-let qualiRodando = false, qualiParar = false, qualiTrava = null;
-function qualiUltima() {
-  let u = null; try { u = JSON.parse(localStorage.getItem("perfectaQualiUltima")); } catch (e) {}
-  $("qualiUltima").textContent = u ? `Última: ${u.quando} · ${u.texto}` : "Consulta o Quali pela nuvem, 1 cliente a cada 10 s. Não precisa do PC ligado.";
+// ---------------------------------------------------------------- atualizar pelo Quali (na nuvem, sem PC)
+// O botão só manda a nuvem começar. A nuvem consulta 1 cliente a cada 10 s sozinha: pode fechar o app ou desligar a tela.
+// Aqui só mostramos o andamento enquanto o app está aberto.
+let qualiTimer = null, qualiUltEstado = "";
+async function qualiChamar(acao) {
+  const c = NUVEM.config();
+  if (!c) throw new Error("Conecte o celular na nuvem primeiro");
+  let r;
+  try {
+    r = await fetch(`${c.url}/functions/v1/quali-busca`, { method: "POST", cache: "no-store",
+      headers: { apikey: c.chave, "x-conta": c.conta, "Content-Type": "application/json", ...(/^eyJ/.test(c.chave) ? { Authorization: "Bearer " + c.chave } : {}) },
+      body: JSON.stringify({ acao }) });
+  } catch (e) { throw new Error("Sem internet"); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || `Erro da nuvem (${r.status})`);
+  return j;
+}
+function qualiMostrar(e) {
+  if (!e || !e.estado) { $("qualiFaixa").hidden = true; return; }
+  const rodando = e.estado === "rodando";
+  $("qualiFaixa").hidden = false;
+  $("qualiTxt").textContent = rodando ? `${e.texto || "Atualizando…"}  ·  pode fechar o app` : e.texto;
+  $("btnQualiParar").textContent = rodando ? "Parar" : "Fechar";
+  ["btnQualiCli", "btnQualiMenu"].forEach(id => $(id).disabled = rodando);
+  const quando = e.atualizado ? new Date(e.atualizado).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  $("qualiUltima").textContent = rodando ? `Rodando na nuvem: ${e.pos || 0}/${e.total || 0}` : `Última (${quando}): ${e.texto || ""}`;
+}
+async function qualiAcompanhar() {
+  clearTimeout(qualiTimer);
+  if (!NUVEM.config() || document.visibilityState !== "visible") return;
+  let e = null;
+  try { e = await qualiChamar("estado"); } catch (x) { return; }
+  // terminou enquanto você olhava (ou fora): mostra o resumo e puxa os clientes novos
+  if (e.estado && e.estado !== "rodando" && qualiUltEstado === "rodando") NUVEM.sincronizar();
+  if (e.estado === "rodando" || qualiUltEstado === "rodando" || !$("qualiFaixa").hidden) qualiMostrar(e);
+  else if (e.estado) $("qualiUltima").textContent = `Última: ${e.texto || ""}`;
+  qualiUltEstado = e.estado || "";
+  if (e.estado === "rodando") { NUVEM.sincronizar(); qualiTimer = setTimeout(qualiAcompanhar, 5000); }
 }
 async function atualizarQuali() {
-  if (qualiRodando) return;
-  if (!NUVEM.config()) { aviso("Conecte o celular na nuvem primeiro"); return; }
   fecharFolhas();
-  qualiRodando = true; qualiParar = false;
   ["btnQualiCli", "btnQualiMenu"].forEach(id => $(id).disabled = true);
-  $("qualiFaixa").hidden = false; $("qualiTxt").textContent = "Começando…"; $("btnQualiParar").textContent = "Parar";
-  try { qualiTrava = await navigator.wakeLock.request("screen"); } catch (e) { qualiTrava = null; }
-  let texto;
+  $("qualiFaixa").hidden = false; $("qualiTxt").textContent = "Mandando a nuvem começar…"; $("btnQualiParar").textContent = "Parar";
   try {
-    const lista = await PROPOSTAS.listar();
-    const r = await BANCO.atualizarTudo(lista, t => { $("qualiTxt").textContent = t; }, () => qualiParar);
-    const partes = [`${r.mudou} mudaram`, `${r.iguais} iguais`];
-    if (r.conferir) partes.push(`${r.conferir} para conferir`);
-    if (r.semProposta) partes.push(`${r.semProposta} sem proposta no Quali`);
-    if (r.erros.length) partes.push(`${r.erros.length} com erro`);
-    texto = (qualiParar ? "Parado. " : "Pronto: ") + partes.join(", ");
-    if (r.erros.length) texto += ` (${r.erros[0]})`;
-  } catch (e) { texto = "Erro: " + e.message; }
-  try { localStorage.setItem("perfectaQualiUltima", JSON.stringify({ quando: new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), texto })); } catch (e) {}
-  try { if (qualiTrava) await qualiTrava.release(); } catch (e) {}
-  qualiRodando = false;
-  ["btnQualiCli", "btnQualiMenu"].forEach(id => $(id).disabled = false);
-  $("qualiTxt").textContent = texto;
-  $("btnQualiParar").textContent = "Fechar";
-  qualiUltima();
-  NUVEM.sincronizar();
+    const e = await qualiChamar("iniciar");
+    qualiUltEstado = "rodando"; qualiMostrar(e);
+    aviso("Começou na nuvem. Pode fechar o app.");
+    qualiTimer = setTimeout(qualiAcompanhar, 4000);
+  } catch (x) {
+    $("qualiTxt").textContent = "Não deu para começar: " + x.message; $("btnQualiParar").textContent = "Fechar";
+    ["btnQualiCli", "btnQualiMenu"].forEach(id => $(id).disabled = false);
+  }
 }
 $("btnQualiCli").onclick = atualizarQuali;
 $("btnQualiMenu").onclick = atualizarQuali;
-$("btnQualiParar").onclick = () => {
-  if (qualiRodando) { qualiParar = true; $("qualiTxt").textContent = "Parando depois deste cliente…"; }
-  else { $("qualiFaixa").hidden = true; $("btnQualiParar").textContent = "Parar"; }
+$("btnQualiParar").onclick = async () => {
+  if ($("btnQualiParar").textContent === "Parar") {
+    $("qualiTxt").textContent = "Parando depois deste cliente…";
+    try { qualiMostrar(await qualiChamar("parar")); } catch (x) { aviso(x.message); }
+    qualiTimer = setTimeout(qualiAcompanhar, 3000);
+  } else { $("qualiFaixa").hidden = true; }
 };
-document.addEventListener("visibilitychange", async () => {
-  if (qualiRodando && document.visibilityState === "visible") { try { qualiTrava = await navigator.wakeLock.request("screen"); } catch (e) {} }
-});
-qualiUltima();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") qualiAcompanhar(); });
+$("qualiUltima").textContent = "A nuvem consulta o Quali sozinha, 1 cliente a cada 10 s. Não precisa do PC nem do celular ligado.";
+setTimeout(qualiAcompanhar, 1500);
 
 // ---------------------------------------------------------------- desenhar / carregar
 function desenhar() {
