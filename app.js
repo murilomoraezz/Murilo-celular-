@@ -443,6 +443,52 @@ $("btnMenu").onclick = () => { $("menuInfo").textContent = `${LISTA.length} clie
 $("btnComoInstalar").onclick = () => { $("comoInstalar").hidden = !$("comoInstalar").hidden; };
 $("btnSair").onclick = () => { if (!confirm("Desconectar este celular? Para voltar, cole o código de conexão de novo.")) return; NUVEM.desconectar(); location.reload(); };
 
+// ---------------------------------------------------------------- atualizar pelo Quali (pela nuvem, sem o PC)
+// Só roda quando você aperta o botão. Um CPF a cada 10 s. Deixe o app aberto e a tela ligada até terminar.
+let qualiRodando = false, qualiParar = false, qualiTrava = null;
+function qualiUltima() {
+  let u = null; try { u = JSON.parse(localStorage.getItem("perfectaQualiUltima")); } catch (e) {}
+  $("qualiUltima").textContent = u ? `Última: ${u.quando} · ${u.texto}` : "Consulta o Quali pela nuvem, 1 cliente a cada 10 s. Não precisa do PC ligado.";
+}
+async function atualizarQuali() {
+  if (qualiRodando) return;
+  if (!NUVEM.config()) { aviso("Conecte o celular na nuvem primeiro"); return; }
+  fecharFolhas();
+  qualiRodando = true; qualiParar = false;
+  ["btnQualiCli", "btnQualiMenu"].forEach(id => $(id).disabled = true);
+  $("qualiFaixa").hidden = false; $("qualiTxt").textContent = "Começando…"; $("btnQualiParar").textContent = "Parar";
+  try { qualiTrava = await navigator.wakeLock.request("screen"); } catch (e) { qualiTrava = null; }
+  let texto;
+  try {
+    const lista = await PROPOSTAS.listar();
+    const r = await BANCO.atualizarTudo(lista, t => { $("qualiTxt").textContent = t; }, () => qualiParar);
+    const partes = [`${r.mudou} mudaram`, `${r.iguais} iguais`];
+    if (r.conferir) partes.push(`${r.conferir} para conferir`);
+    if (r.semProposta) partes.push(`${r.semProposta} sem proposta no Quali`);
+    if (r.erros.length) partes.push(`${r.erros.length} com erro`);
+    texto = (qualiParar ? "Parado. " : "Pronto: ") + partes.join(", ");
+    if (r.erros.length) texto += ` (${r.erros[0]})`;
+  } catch (e) { texto = "Erro: " + e.message; }
+  try { localStorage.setItem("perfectaQualiUltima", JSON.stringify({ quando: new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }), texto })); } catch (e) {}
+  try { if (qualiTrava) await qualiTrava.release(); } catch (e) {}
+  qualiRodando = false;
+  ["btnQualiCli", "btnQualiMenu"].forEach(id => $(id).disabled = false);
+  $("qualiTxt").textContent = texto;
+  $("btnQualiParar").textContent = "Fechar";
+  qualiUltima();
+  NUVEM.sincronizar();
+}
+$("btnQualiCli").onclick = atualizarQuali;
+$("btnQualiMenu").onclick = atualizarQuali;
+$("btnQualiParar").onclick = () => {
+  if (qualiRodando) { qualiParar = true; $("qualiTxt").textContent = "Parando depois deste cliente…"; }
+  else { $("qualiFaixa").hidden = true; $("btnQualiParar").textContent = "Parar"; }
+};
+document.addEventListener("visibilitychange", async () => {
+  if (qualiRodando && document.visibilityState === "visible") { try { qualiTrava = await navigator.wakeLock.request("screen"); } catch (e) {} }
+});
+qualiUltima();
+
 // ---------------------------------------------------------------- desenhar / carregar
 function desenhar() {
   document.body.classList.toggle("sem-comissao", ocultar);

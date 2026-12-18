@@ -174,7 +174,7 @@ const NUVEM = (() => {
   window.addEventListener("online", () => { if (cfg) sincronizar(); });
 
   return {
-    conectado: () => !!cfg, conectar, desconectar, sincronizar, estado: () => estado,
+    conectado: () => !!cfg, config: () => cfg ? { url: cfg.url, chave: cfg.chave, conta: cfg.conta } : null, conectar, desconectar, sincronizar, estado: () => estado,
     aoMudarEstado: f => ouvEstado.push(f), pendentes: () => pend.size, temCache: () => !!cache.dados,
   };
 })();

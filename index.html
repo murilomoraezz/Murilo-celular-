@@ -40,6 +40,11 @@
     <button class="ic" id="btnMenu" title="Mais" aria-label="Mais"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
   </header>
 
+  <div id="qualiFaixa" class="quali-faixa" hidden>
+    <span id="qualiTxt">Atualizando pelo Quali…</span>
+    <button class="sec" id="btnQualiParar">Parar</button>
+  </div>
+
   <main>
     <!-- ---------------- DASHBOARD ---------------- -->
     <section id="vDash" class="vista ativa">
@@ -136,6 +141,7 @@
           <option value="semana">Esta semana</option><option value="mes">Este mês</option><option value="mesPassado">Mês passado</option>
         </select>
       </div>
+      <button class="largo quali-btn" id="btnQualiCli">Atualizar pelo Quali</button>
       <div class="chips" id="chips"></div>
       <div class="resumo" id="resumoLista"></div>
       <button class="link limpar" id="btnLimpar" hidden>Limpar filtros</button>
@@ -161,6 +167,8 @@
   <div class="alca"></div>
   <h3>Opções</h3>
   <p class="mut" id="menuInfo"></p>
+  <button class="largo" id="btnQualiMenu">Atualizar pelo Quali</button>
+  <p class="mut" id="qualiUltima"></p>
   <button class="sec largo" id="btnComoInstalar">Como pôr na tela inicial</button>
   <div id="comoInstalar" class="passos" hidden>
     <p><b>Android (Chrome):</b> toque nos <b>⋮</b> lá em cima › <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>) › Adicionar.</p>
@@ -189,6 +197,7 @@
 
 <script src="nuvem-web.js"></script>
 <script src="propostas.js"></script>
+<script src="banco-web.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
