@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex, nofollow">
+<title>Perfecta Promotora</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone192.png">
+<link rel="apple-touch-icon" href="icone192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ============ tela de conexão (1ª vez) ============ -->
+<section id="telaLogin" class="login" hidden>
+  <img src="logo.png" alt="" class="login-logo">
+  <h1>Perfecta Promotora</h1>
+  <p class="sub">Dashboard e clientes no celular</p>
+  <form id="formLogin">
+    <label for="codigo">Código de conexão</label>
+    <textarea id="codigo" rows="4" placeholder="PERFECTA1.…" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <p class="dica">No computador, abra a extensão › <b>Nuvem</b> › copie o <b>código de conexão</b> e cole aqui. Ele fica salvo só neste celular.</p>
+    <p id="loginErro" class="erro"></p>
+    <button type="submit" id="btnEntrar">Entrar</button>
+  </form>
+</section>
+
+<!-- ============ app ============ -->
+<div id="app" hidden>
+  <header class="topo">
+    <img src="logo.png" alt="" class="logo">
+    <div class="marca"><b>Perfecta</b><small id="sincTxt">conectando…</small></div>
+    <button class="ic" id="btnSinc" title="Atualizar agora" aria-label="Atualizar agora"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></button>
+    <button class="ic" id="btnOlho" title="Esconder comissão" aria-label="Esconder comissão"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button class="ic" id="btnMenu" title="Mais" aria-label="Mais"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
+  </header>
+
+  <main>
+    <!-- ---------------- DASHBOARD ---------------- -->
+    <section id="vDash" class="vista ativa">
+      <div class="card hero">
+        <div class="cab"><span>Comissão a receber</span><small id="recInfo"></small></div>
+        <div class="grande ouro" id="recTotal">R$ 0,00</div>
+        <div class="seg" id="recSeg"></div>
+        <div id="recLeg" class="leg-lista"></div>
+      </div>
+
+      <h2>Saldo retornado</h2>
+      <div class="grade2">
+        <button class="card mini teal" data-ir="retHoje"><small>Hoje</small><b id="retHojeN">0</b><span id="retHojeV"></span></button>
+        <button class="card mini teal" data-ir="retSem"><small>Na semana</small><b id="retSemN">0</b><span id="retSemV"></span></button>
+        <button class="card mini ciano" data-ir="prevHoje"><small>Previsto hoje</small><b id="prevHojeN">0</b><span id="prevHojeV"></span></button>
+        <button class="card mini ciano" data-ir="prevSem"><small>Previsto na semana</small><b id="prevSemN">0</b><span id="prevSemV"></span></button>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Aguardando CIP</span><button class="link" data-ir="cip">ver todos ›</button></div>
+        <div class="linha-num"><b id="andV">R$ 0,00</b><small><span id="andN">0</span> propostas · comissão <span id="andC" class="ouro"></span></small></div>
+        <small class="mut" id="andCipB"></small>
+        <div class="grade2 sub-cards">
+          <button class="sub verde" data-ir="cipOk"><small>Desbloqueado + anuência</small><b id="andOkN">0</b><span id="andOkV"></span><span class="ouro" id="andOkCom"></span></button>
+          <button class="sub rosa" data-ir="cipPend"><small>Travados</small><b id="andPendN">0</b><span id="andPendV"></span><span class="ouro" id="andPendCom"></span><em id="andPendDet"></em></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Pagos este mês</span><button class="link" data-ir="pagosMes">ver ›</button></div>
+        <div class="linha-num"><b id="pmRefin">R$ 0,00</b><small><span id="pmN">0</span> propostas · comissão <span id="pmCom" class="ouro"></span></small></div>
+        <small class="mut" id="pmHoje"></small>
+        <div class="meta">
+          <div class="meta-cab"><span>Meta de <span id="metaMes"></span>: <b id="metaValor"></b></span><b id="metaPct"></b></div>
+          <div class="meta-barra"><i id="metaBarra"></i><i id="metaPrev" class="prev"></i></div>
+          <small class="mut" id="metaFalta"></small>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Período</span>
+          <select id="periodo" aria-label="Período">
+            <option value="hoje">Hoje</option><option value="7d">7 dias</option><option value="semana">Esta semana</option>
+            <option value="mes" selected>Este mês</option><option value="mesPassado">Mês passado</option>
+          </select>
+        </div>
+        <div class="grade2">
+          <div class="kpi"><small>Pagos</small><b id="kPagoN">0</b><span id="kPagoV"></span><span class="ouro" id="kPagoC"></span></div>
+          <div class="kpi"><small>Comissão recebida</small><b class="ouro" id="kRecebC"></b><span id="kRecebN"></span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Agenda da CIP</span></div>
+        <div id="agenda" class="itens"></div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Precisa de atenção</span><small id="atQtd"></small></div>
+        <div id="atencao" class="itens"></div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Saldo retornado · 14 dias</span></div>
+        <div id="grafico" class="grafico"></div>
+        <div id="gResumo" class="g-resumo"></div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Andamento por status</span></div>
+        <div id="funil" class="funil"></div>
+      </div>
+
+      <div class="card">
+        <div class="cab"><span>Ranking</span></div>
+        <div class="abas" id="rankAbas">
+          <button data-r="banco" class="ativa">Banco</button><button data-r="idade">Idade</button><button data-r="especie">Benefício</button>
+        </div>
+        <div id="ranking" class="ranking"></div>
+      </div>
+    </section>
+
+    <!-- ---------------- CLIENTES ---------------- -->
+    <section id="vCli" class="vista">
+      <div class="busca-l">
+        <input type="search" id="busca" placeholder="Buscar nome, CPF, banco, proposta…" autocomplete="off">
+        <button class="ic sec" id="btnOrdem" title="Ordem"><span id="ordemSeta">↑</span></button>
+        <button class="ic sec" id="btnFiltros" title="Filtros"><svg viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></button>
+      </div>
+      <div id="filtrosExtra" class="filtros-extra" hidden>
+        <select id="fBancoFiltro" aria-label="Banco"></select>
+        <select id="fPeriodoCli" aria-label="Data">
+          <option value="">Qualquer data</option><option value="hoje">Digitados hoje</option><option value="7d">Últimos 7 dias</option>
+          <option value="semana">Esta semana</option><option value="mes">Este mês</option><option value="mesPassado">Mês passado</option>
+        </select>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="resumo" id="resumoLista"></div>
+      <button class="link limpar" id="btnLimpar" hidden>Limpar filtros</button>
+      <div id="lista" class="lista"></div>
+    </section>
+  </main>
+
+  <nav class="abas-baixo">
+    <button data-vista="vDash" class="ativa"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+    <button data-vista="vCli"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3 2.4 3.5 5.2"/></svg>Clientes <span id="qtdCli" class="qtd"></span></button>
+  </nav>
+</div>
+
+<!-- ficha do cliente -->
+<div id="fundo" class="fundo"></div>
+<div id="ficha" class="folha" aria-hidden="true">
+  <div class="alca"></div>
+  <div id="fichaCorpo"></div>
+</div>
+
+<!-- menu -->
+<div id="menu" class="folha menu" aria-hidden="true">
+  <div class="alca"></div>
+  <h3>Opções</h3>
+  <p class="mut" id="menuInfo"></p>
+  <button class="sec largo" id="btnComoInstalar">Como pôr na tela inicial</button>
+  <div id="comoInstalar" class="passos" hidden>
+    <p><b>Android (Chrome):</b> toque nos <b>⋮</b> lá em cima › <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>) › Adicionar.</p>
+    <p><b>iPhone (Safari):</b> toque em <b>Compartilhar</b> › <b>Adicionar à Tela de Início</b>.</p>
+  </div>
+  <button class="sec largo del" id="btnSair">Desconectar este celular</button>
+</div>
+
+<!-- editar -->
+<dialog id="janela">
+  <form id="form" method="dialog">
+    <h3>Editar cliente</h3>
+    <label>Nome<input type="text" id="eNome"></label>
+    <label>WhatsApp<input type="tel" id="eZap" inputmode="tel"></label>
+    <label>Banco de origem<input type="text" id="eBanco" list="listaBancos"></label>
+    <datalist id="listaBancos"></datalist>
+    <label>Nº da proposta<input type="text" id="eProposta"></label>
+    <label>Data de retorno da CIP<input type="date" id="eRetorno"></label>
+    <label id="ePagoL">Pago em<input type="date" id="ePago"></label>
+    <p id="eErro" class="erro"></p>
+    <div class="acoes"><button type="button" class="sec" id="eCancelar">Cancelar</button><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
+
+<div id="aviso" class="aviso"></div>
+
+<script src="nuvem-web.js"></script>
+<script src="propostas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
