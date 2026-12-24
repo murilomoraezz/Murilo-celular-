@@ -274,3 +274,8 @@ dialog label input { margin-top: 4px; }
 .quali-faixa span { flex: 1; min-width: 0; }
 .quali-faixa button { min-height: 34px; padding: 6px 12px; font-size: 13px; }
 .quali-btn { margin: 0 0 10px; }
+
+.taxas-rapidas { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 10px; }
+label.check { display: flex; align-items: center; gap: 10px; color: var(--texto); font-size: 14px; }
+label.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--azul); }
+dialog .link.mais { margin-top: 4px; }

@@ -169,6 +169,7 @@
   <p class="mut" id="menuInfo"></p>
   <button class="largo" id="btnQualiMenu">Atualizar pelo Quali</button>
   <p class="mut" id="qualiUltima"></p>
+  <button class="sec largo" id="btnRegra">Regra geral da comissão</button>
   <button class="sec largo" id="btnComoInstalar">Como pôr na tela inicial</button>
   <div id="comoInstalar" class="passos" hidden>
     <p><b>Android (Chrome):</b> toque nos <b>⋮</b> lá em cima › <b>Adicionar à tela inicial</b> (ou <b>Instalar app</b>) › Adicionar.</p>
@@ -187,9 +188,39 @@
     <datalist id="listaBancos"></datalist>
     <label>Nº da proposta<input type="text" id="eProposta"></label>
     <label>Data de retorno da CIP<input type="date" id="eRetorno"></label>
+    <label>Comissão deste cliente (%)<input type="text" id="eTaxa" inputmode="decimal" placeholder="vazio = regra automática"></label>
     <label id="ePagoL">Pago em<input type="date" id="ePago"></label>
     <p id="eErro" class="erro"></p>
     <div class="acoes"><button type="button" class="sec" id="eCancelar">Cancelar</button><button type="submit">Salvar</button></div>
+  </form>
+</dialog>
+
+<!-- comissão de um cliente -->
+<dialog id="janelaTaxa">
+  <form id="formTaxa" method="dialog">
+    <h3>Comissão deste cliente</h3>
+    <p class="mut" id="tNome"></p>
+    <label>Porcentagem da comissão (%)<input type="text" id="tTaxa" inputmode="decimal" placeholder="ex.: 3,80" autocomplete="off"></label>
+    <div class="taxas-rapidas" id="tRapidas"></div>
+    <p class="mut">Refin <b id="tRefin"></b> · comissão <b class="ouro" id="tCom"></b></p>
+    <label class="check" id="tTodosL"><input type="checkbox" id="tTodos"> <span id="tTodosTxt"></span></label>
+    <p id="tErro" class="erro"></p>
+    <div class="acoes"><button type="button" class="sec" id="tAuto">Voltar ao automático</button><button type="submit">Salvar</button></div>
+    <button type="button" class="link mais" id="tCancelar">Cancelar</button>
+  </form>
+</dialog>
+
+<!-- regra geral -->
+<dialog id="janelaRegra">
+  <form id="formRegra" method="dialog">
+    <h3>Regra geral da comissão</h3>
+    <p class="mut">Vale para todos os clientes sem porcentagem própria. Muda também no computador.</p>
+    <label>Saldo a partir de (R$)<input type="text" id="rLimite" inputmode="decimal"></label>
+    <label>Comissão para saldo a partir desse valor (%)<input type="text" id="rAlta" inputmode="decimal"></label>
+    <label>Comissão para saldo abaixo (%)<input type="text" id="rBaixa" inputmode="decimal"></label>
+    <label>Meta do mês, refin pago (R$)<input type="text" id="rMeta" inputmode="decimal"></label>
+    <p id="rErro" class="erro"></p>
+    <div class="acoes"><button type="button" class="sec" id="rCancelar">Cancelar</button><button type="submit">Salvar</button></div>
   </form>
 </dialog>
 

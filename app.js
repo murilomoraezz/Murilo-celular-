@@ -393,7 +393,7 @@ function desenharFicha() {
     el("div", { className: "f-sec" }, [el("h4", { textContent: "Valores" }), el("div", { className: "campos" }, [
       campo("Parcela", brl(p.parcela)), campo("Valor do refin", brl(p.refin)),
       campo("Saldo devedor", brl(p.saldo)), campo("Troco", brl(p.liberado)),
-      campo("Comissão", el("b", { className: "ouro", textContent: brlC(c.valor) })), campo("Taxa", ocultar ? "•••" : pct(c.taxa) + (c.manual ? " (fixa)" : c.mista ? " (por contrato)" : "")),
+      campo("Comissão", el("b", { className: "ouro", textContent: brlC(c.valor) })), campo("Taxa", ocultar ? "•••" : pct(c.taxa) + (c.manual ? " (própria)" : c.mista ? " (por contrato)" : " (automática)"), botaoTaxa(p)),
     ])]),
     el("div", { className: "f-sec" }, [el("h4", { textContent: "Cliente" }), el("div", { className: "campos" }, [
       campo("CPF", cpfLimpo(p) ? fmtCpf(p.cpf) : "", cpfLimpo(p) ? botaoCopiar(cpfLimpo(p), "Copiar CPF") : null),
@@ -410,12 +410,70 @@ function desenharFicha() {
   );
 }
 
+// ---------------------------------------------------------------- comissão de um cliente (porcentagem própria = p.taxaManual, a mesma do computador)
+const numBr = t => { t = String(t || "").replace(/[^\d,.-]/g, ""); if (t.includes(",")) t = t.replace(/\./g, "").replace(",", "."); return Math.round((parseFloat(t) || 0) * 100) / 100; };
+const fmtNum = v => (Number(v) || 0) ? Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+function botaoTaxa(p) { const b = el("button", { className: "copiar", title: "Mudar a comissão", ariaLabel: "Mudar a comissão" }, [svg(I.caneta)]); b.onclick = e => { e.stopPropagation(); abrirTaxa(p); }; return b; }
+let taxaDe = null;
+function previaTaxa() {
+  const p = taxaDe; if (!p) return;
+  const t = numBr($("tTaxa").value);
+  $("tRefin").textContent = brl(p.refin);
+  $("tCom").textContent = brlC(com({ ...p, taxaManual: t || 0 }).valor);
+}
+function abrirTaxa(p) {
+  taxaDe = p;
+  $("tNome").textContent = `${p.nome || "-"} · parcela ${brl(p.parcela)}`;
+  $("tTaxa").value = p.taxaManual ? fmtNum(p.taxaManual) : "";
+  $("tTaxa").placeholder = "automática: " + pct(com({ ...p, taxaManual: 0 }).taxa);
+  const usadas = [...new Set([CFG.taxaAlta, CFG.taxaBaixa, ...LISTA.map(x => Number(x.taxaManual) || 0)].filter(Boolean))].sort((a, b) => b - a).slice(0, 6);
+  $("tRapidas").replaceChildren(...usadas.map(v => { const b = el("button", { type: "button", className: "chip", textContent: pct(v) }); b.onclick = () => { $("tTaxa").value = fmtNum(v); previaTaxa(); }; return b; }));
+  const outras = mesmoCliente(p).filter(x => x.id !== p.id && x.status !== "cancelado");
+  $("tTodosL").hidden = !outras.length; $("tTodos").checked = false;
+  $("tTodosTxt").textContent = `Usar também nas outras ${outras.length} parcela${outras.length > 1 ? "s" : ""} deste CPF`;
+  $("tErro").textContent = "";
+  previaTaxa();
+  $("janelaTaxa").showModal();
+}
+$("tTaxa").oninput = previaTaxa;
+$("tCancelar").onclick = () => $("janelaTaxa").close();
+async function gravarTaxa(valor) {
+  const p = taxaDe; if (!p) return;
+  const alvos = [p, ...($("tTodos").checked ? mesmoCliente(p).filter(x => x.id !== p.id && x.status !== "cancelado") : [])];
+  for (const x of alvos) await salvarP(x, { taxaManual: valor });
+  $("janelaTaxa").close();
+  aviso(valor ? `Comissão em ${pct(valor)}` + (alvos.length > 1 ? ` em ${alvos.length} parcelas` : "") : "Comissão voltou para a regra automática");
+}
+$("formTaxa").onsubmit = async e => {
+  e.preventDefault();
+  const v = numBr($("tTaxa").value);
+  if (!v) return gravarTaxa(0);
+  if (v < 0.1 || v > 20) { $("tErro").textContent = "Coloque uma porcentagem entre 0,1 e 20."; return; }
+  gravarTaxa(v);
+};
+$("tAuto").onclick = () => gravarTaxa(0);
+
+// regra geral (dashCfg, a mesma "Regra da comissão" do computador)
+$("btnRegra").onclick = () => {
+  $("rLimite").value = fmtNum(CFG.limite); $("rAlta").value = fmtNum(CFG.taxaAlta); $("rBaixa").value = fmtNum(CFG.taxaBaixa); $("rMeta").value = fmtNum(CFG.meta || 1000000);
+  $("rErro").textContent = ""; $("janelaRegra").showModal();
+};
+$("rCancelar").onclick = () => $("janelaRegra").close();
+$("formRegra").onsubmit = async e => {
+  e.preventDefault();
+  const novo = { ...CFG, limite: numBr($("rLimite").value), taxaAlta: numBr($("rAlta").value), taxaBaixa: numBr($("rBaixa").value), meta: numBr($("rMeta").value) || 1000000 };
+  if (!novo.limite || !novo.taxaAlta || !novo.taxaBaixa) { $("rErro").textContent = "Preencha os três primeiros valores."; return; }
+  await PROPOSTAS.salvarCfg(novo);
+  $("janelaRegra").close(); aviso("Regra da comissão salva");
+};
+
 // editar
 function abrirForm(p) {
   editando = p;
   $("eNome").value = p.nome || ""; $("eZap").value = p.whatsapp ? fmtZap(p.whatsapp) : ""; $("eBanco").value = p.bancoOrigem || "";
   $("eProposta").value = p.proposta || ""; $("eRetorno").value = p.retornoCip || ""; $("ePago").value = p.pagoEm || "";
   $("ePagoL").hidden = !PROPOSTAS.PAGOS.includes(p.status);
+  $("eTaxa").value = p.taxaManual ? fmtNum(p.taxaManual) : "";
   $("eErro").textContent = "";
   $("janela").showModal();
 }
@@ -424,7 +482,8 @@ $("form").onsubmit = async e => {
   e.preventDefault();
   if (!editando) return;
   if (!$("eNome").value.trim()) { $("eErro").textContent = "Preencha o nome."; return; }
-  const mud = { nome: $("eNome").value.trim(), whatsapp: $("eZap").value.replace(/\D/g, ""), bancoOrigem: PROPOSTAS.nomeBanco($("eBanco").value), proposta: $("eProposta").value.trim(), retornoCip: $("eRetorno").value };
+  const mud = { nome: $("eNome").value.trim(), whatsapp: $("eZap").value.replace(/\D/g, ""), bancoOrigem: PROPOSTAS.nomeBanco($("eBanco").value), proposta: $("eProposta").value.trim(), retornoCip: $("eRetorno").value, taxaManual: numBr($("eTaxa").value) || 0 };
+  if (mud.taxaManual && (mud.taxaManual < 0.1 || mud.taxaManual > 20)) { $("eErro").textContent = "A comissão precisa ficar entre 0,1 e 20%."; return; }
   if (PROPOSTAS.PAGOS.includes(editando.status) && $("ePago").value && $("ePago").value !== editando.pagoEm) Object.assign(mud, { pagoEm: $("ePago").value, pagoHora: undefined, pagoFonte: "manual" });
   await salvarP(editando, mud);
   $("janela").close();
