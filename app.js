@@ -582,6 +582,7 @@ function cobrPintar(e) {
     $(id).replaceChildren(el("option", { value: "", textContent: "Escolha…" }), ...fl.map(f => el("option", { value: f.ns, textContent: f.nome })));
     $(id).value = ns || (sug ? sug.ns : "");
   });
+  $("cAutos").hidden = !!e.porTag;   // por tag: quem escolhe a mensagem é a automação do ManyChat
   if (e.tel && !$("cTel").value) $("cTel").value = e.tel;
   $("cLigar").textContent = e.ligado ? "Desligar" : `Ligar e mandar para ${e.naVez} cliente${e.naVez === 1 ? "" : "s"}`;
   $("cLigar").disabled = !e.ligado && !e.testado;
