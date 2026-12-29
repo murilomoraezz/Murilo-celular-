@@ -169,6 +169,7 @@
   <p class="mut" id="menuInfo"></p>
   <button class="largo" id="btnQualiMenu">Atualizar pelo Quali</button>
   <p class="mut" id="qualiUltima"></p>
+  <button class="sec largo" id="btnCobr">Cobrança de assinatura (ManyChat)</button>
   <button class="sec largo" id="btnRegra">Regra geral da comissão</button>
   <button class="sec largo" id="btnComoInstalar">Como pôr na tela inicial</button>
   <div id="comoInstalar" class="passos" hidden>
@@ -222,6 +223,29 @@
     <p id="rErro" class="erro"></p>
     <div class="acoes"><button type="button" class="sec" id="rCancelar">Cancelar</button><button type="submit">Salvar</button></div>
   </form>
+</dialog>
+
+<!-- cobrança de assinatura pelo ManyChat (roda na nuvem) -->
+<dialog id="janelaCobr">
+  <h3>Cobrança de assinatura</h3>
+  <p class="mut" id="cInfo">Carregando…</p>
+  <div id="cPasso1" hidden>
+    <label>1. Chave do ManyChat<input type="password" id="cChave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="cole a chave aqui"></label>
+    <p class="mut">No ManyChat: Configurações › API › Gerar chave. Ela fica guardada na nuvem e não aparece mais aqui.</p>
+    <button type="button" class="largo" id="cSalvarChave">Salvar chave</button>
+  </div>
+  <div id="cPasso2" hidden>
+    <label>2. Automação depois de 24 h sem assinar<select id="cFluxo1"></select></label>
+    <label>Automação 12 h depois, para quem não respondeu<select id="cFluxo2"></select></label>
+    <button type="button" class="sec largo" id="cEscolher">Salvar automações</button>
+    <label>3. Seu WhatsApp, para o teste<input type="tel" id="cTel" inputmode="tel" placeholder="DDD + número"></label>
+    <label>Seu nome como aparece no ManyChat<input type="text" id="cNome" autocomplete="off"></label>
+    <div class="acoes"><button type="button" class="sec" id="cTeste1">Testar o 1º</button><button type="button" class="sec" id="cTeste2">Testar o 2º</button></div>
+    <button type="button" class="largo" id="cLigar"></button>
+    <button type="button" class="link mais" id="cTrocar">Trocar a chave</button>
+  </div>
+  <p id="cErro" class="erro"></p>
+  <button type="button" class="link mais" id="cFechar">Fechar</button>
 </dialog>
 
 <div id="aviso" class="aviso"></div>

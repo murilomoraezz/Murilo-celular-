@@ -233,7 +233,7 @@ dialog { background: var(--fundo-2); color: var(--texto); border: 1px solid var(
 dialog::backdrop { background: rgba(0, 0, 0, .65); }
 dialog h3 { margin: 0 0 12px; }
 dialog label { display: block; font-size: 13px; color: var(--texto-2); margin-bottom: 10px; }
-dialog label input { margin-top: 4px; }
+dialog label input, dialog label select { margin-top: 4px; }
 .acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 .acoes button { flex: 1; }
 

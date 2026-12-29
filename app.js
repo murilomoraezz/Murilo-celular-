@@ -506,19 +506,20 @@ $("btnSair").onclick = () => { if (!confirm("Desconectar este celular? Para volt
 // O botão só manda a nuvem começar. A nuvem consulta 1 cliente a cada 10 s sozinha: pode fechar o app ou desligar a tela.
 // Aqui só mostramos o andamento enquanto o app está aberto.
 let qualiTimer = null, qualiUltEstado = "";
-async function qualiChamar(acao) {
+async function nuvemChamar(funcao, corpo) {
   const c = NUVEM.config();
   if (!c) throw new Error("Conecte o celular na nuvem primeiro");
   let r;
   try {
-    r = await fetch(`${c.url}/functions/v1/quali-busca`, { method: "POST", cache: "no-store",
+    r = await fetch(`${c.url}/functions/v1/${funcao}`, { method: "POST", cache: "no-store",
       headers: { apikey: c.chave, "x-conta": c.conta, "Content-Type": "application/json", ...(/^eyJ/.test(c.chave) ? { Authorization: "Bearer " + c.chave } : {}) },
-      body: JSON.stringify({ acao }) });
+      body: JSON.stringify(corpo) });
   } catch (e) { throw new Error("Sem internet"); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.erro || `Erro da nuvem (${r.status})`);
   return j;
 }
+const qualiChamar = acao => nuvemChamar("quali-busca", { acao });
 function qualiMostrar(e) {
   if (!e || !e.estado) { $("qualiFaixa").hidden = true; return; }
   const rodando = e.estado === "rodando";
@@ -567,6 +568,51 @@ $("btnQualiParar").onclick = async () => {
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") qualiAcompanhar(); });
 $("qualiUltima").textContent = "A nuvem consulta o Quali sozinha, 1 cliente a cada 10 s. Não precisa do PC nem do celular ligado.";
 setTimeout(qualiAcompanhar, 1500);
+
+// ---------------------------------------------------------------- cobrança de assinatura (ManyChat, na nuvem)
+let cobr = null;
+const semAc = t => String(t || "").normalize("NFD").replace(/[^a-zA-Z0-9 ]/g, "").toLowerCase();
+function cobrPintar(e) {
+  cobr = e;
+  $("cPasso1").hidden = !!e.temChave; $("cPasso2").hidden = !e.temChave;
+  if (!e.temChave) { $("cInfo").textContent = "Comece colando a chave do ManyChat."; return; }
+  const fl = [...e.fluxos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  [["cFluxo1", e.ns1, /vai assinar/], ["cFluxo2", e.ns2, /interacao 111/]].forEach(([id, ns, re]) => {
+    const sug = fl.find(f => re.test(semAc(f.nome)));
+    $(id).replaceChildren(el("option", { value: "", textContent: "Escolha…" }), ...fl.map(f => el("option", { value: f.ns, textContent: f.nome })));
+    $(id).value = ns || (sug ? sug.ns : "");
+  });
+  if (e.tel && !$("cTel").value) $("cTel").value = e.tel;
+  $("cLigar").textContent = e.ligado ? "Desligar" : `Ligar e mandar para ${e.naVez} cliente${e.naVez === 1 ? "" : "s"}`;
+  $("cLigar").disabled = !e.ligado && !e.testado;
+  const partes = [`${e.enviados1} receberam o 1º`, `${e.enviados2} receberam o 2º`, `${e.responderam} responderam`];
+  if (e.naoAchou) partes.push(`${e.naoAchou} não achei no ManyChat`);
+  if (e.falhas) partes.push(`${e.falhas} com falha`);
+  if (e.semSaldo) partes.push("ManyChat sem saldo na carteira: recarregue, eu tento de novo de hora em hora");
+  if (e.ligado && !e.etapa2) partes.push("o 2º envio e o cancelamento ainda não estão ativos");
+  $("cInfo").textContent = (e.ligado ? "Ligada, das 7h às 18h30." : "Desligada.") + (e.enviados1 || e.ligado ? " " + partes.join(", ") + "." : "");
+}
+async function cobrChamar(corpo, ok) {
+  const bts = [...$("janelaCobr").querySelectorAll("button:not(#cFechar)")].map(b => [b, b.disabled]);
+  bts.forEach(([b]) => b.disabled = true); $("cErro").textContent = "";
+  let e = null;
+  try { e = await nuvemChamar("cobranca-assinatura", corpo); } catch (x) { $("cErro").textContent = x.message; }
+  bts.forEach(([b, d]) => b.disabled = d);
+  if (e) { cobrPintar(e); if (ok) aviso(ok); }
+  return e;
+}
+$("btnCobr").onclick = () => { fecharFolhas(); $("cInfo").textContent = "Carregando…"; $("cPasso1").hidden = $("cPasso2").hidden = true; $("janelaCobr").showModal(); cobrChamar({ acao: "painel" }); };
+$("cFechar").onclick = () => $("janelaCobr").close();
+$("cSalvarChave").onclick = async () => { if (await cobrChamar({ acao: "chave", chave: $("cChave").value }, "Chave salva")) $("cChave").value = ""; };
+$("cTrocar").onclick = () => { $("cPasso1").hidden = false; $("cChave").focus(); };
+$("cEscolher").onclick = () => cobrChamar({ acao: "escolher", ns1: $("cFluxo1").value, ns2: $("cFluxo2").value }, "Automações salvas");
+const cobrTeste = etapa => cobrChamar({ acao: "teste", etapa, tel: $("cTel").value, nome: $("cNome").value }, "Teste enviado, veja seu WhatsApp");
+$("cTeste1").onclick = () => cobrTeste(1);
+$("cTeste2").onclick = () => cobrTeste(2);
+$("cLigar").onclick = () => {
+  if (cobr.ligado) return cobrChamar({ acao: "ligar", ligado: false }, "Desligada");
+  if (confirm(`Mandar o 1º template para ${cobr.naVez} cliente(s) e deixar ligado? Cada envio é cobrado pelo WhatsApp.`)) cobrChamar({ acao: "ligar", ligado: true }, "Ligada");
+};
 
 // ---------------------------------------------------------------- desenhar / carregar
 function desenhar() {
