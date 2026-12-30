@@ -24,7 +24,6 @@ const I = {
   copiar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   alerta: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
   relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  enviar: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
   caneta: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   doc: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
@@ -171,7 +170,6 @@ function painel() {
     const dSt = diasDesde(p.statusEm);
     if (p.bancoAviso) at.push([1, p, "laranja", I.alerta, "Confira no Quali", p.bancoAviso.replace(/^Confira:\s*/, "")]);
     if (ehCip(p.status) && p.retornoCip && p.retornoCip < hoje) at.push([2, p, "rosa", I.relogio, "Retorno da CIP atrasado", `previsto ${fmtData(p.retornoCip)}`]);
-    if (((ehCip(p.status) && p.beneficio === "bloqueado") || p.status === "desbloqueio") && !desbloqDoCliente(p) && mesmoCliente(p).some(x => x.whatsapp)) at.push([3, p, "esmeralda", I.enviar, "Enviar desbloqueio", p.status === "desbloqueio" ? "averbado, falta desbloquear" : "benefício bloqueado"]);
     if (["pendencia", "anexar_doc", "retido"].includes(p.status)) at.push([4, p, (ST[p.status] || {}).cor, I.doc, ST[p.status].nome, dSt ? `há ${dSt} dia${dSt > 1 ? "s" : ""}` : "desde hoje"]);
     if (p.status === "assinatura" && dSt >= 2) at.push([5, p, "amarelo", I.caneta, "Assinatura parada", `há ${dSt} dias`]);
     if (p.status === "ag_anuencia" && !(p.anuPort && p.anuRefin)) at.push([6, p, "fucsia", I.caneta, "Falta anuência", [!p.anuPort ? "port." : "", !p.anuRefin ? "refin." : ""].filter(Boolean).join(" e ")]);
