@@ -588,6 +588,7 @@ function cobrPintar(e) {
   $("cLigar").disabled = !e.ligado && !e.testado;
   const partes = [`${e.enviados1} receberam o 1º`, `${e.enviados2} receberam o 2º`, `${e.responderam} responderam`];
   if (e.naoAchou) partes.push(`${e.naoAchou} não achei no ManyChat`);
+  if (e.descadastrados) partes.push(`${e.descadastrados} descadastrados do WhatsApp`);
   if (e.falhas) partes.push(`${e.falhas} com falha`);
   if (e.semSaldo) partes.push("ManyChat sem saldo na carteira: recarregue, eu tento de novo de hora em hora");
   if (e.ligado && !e.etapa2) partes.push("o 2º envio e o cancelamento ainda não estão ativos");
