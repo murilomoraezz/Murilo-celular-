@@ -169,6 +169,7 @@
   <p class="mut" id="menuInfo"></p>
   <button class="largo" id="btnQualiMenu">Atualizar pelo Quali</button>
   <p class="mut" id="qualiUltima"></p>
+  <button class="sec largo" id="btnAvisos">Avisar no celular se o robô parar</button>
   <button class="sec largo" id="btnCobr">Cobrança de assinatura (ManyChat)</button>
   <button class="sec largo" id="btnRegra">Regra geral da comissão</button>
   <button class="sec largo" id="btnComoInstalar">Como pôr na tela inicial</button>
@@ -248,6 +249,18 @@
   </div>
   <p id="cErro" class="erro"></p>
   <button type="button" class="link mais" id="cFechar">Fechar</button>
+</dialog>
+
+<!-- aviso no celular quando o robô do computador para -->
+<dialog id="janelaAvisos">
+  <h3>Avisar se o robô parar</h3>
+  <p class="mut">O celular avisa quando o robô para e não consegue voltar sozinho. Se foi você que pausou, não avisa.</p>
+  <p id="avEstado">Carregando…</p>
+  <div id="avRobos" class="itens"></div>
+  <button type="button" class="largo" id="avLigar" disabled>Ligar avisos</button>
+  <button type="button" class="sec largo" id="avTestar" hidden>Mandar um teste</button>
+  <p id="avErro" class="erro"></p>
+  <button type="button" class="link mais" id="avFechar">Fechar</button>
 </dialog>
 
 <div id="aviso" class="aviso"></div>

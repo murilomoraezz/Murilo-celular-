@@ -500,7 +500,7 @@ $("btnSinc").onclick = async () => { $("btnSinc").classList.add("gira"); const r
 $("btnOlho").onclick = () => { ocultar = !ocultar; chrome.storage.local.set({ dashOcultar: ocultar }); desenhar(); };
 $("btnMenu").onclick = () => { $("menuInfo").textContent = `${LISTA.length} clientes · regra: saldo ≥ ${brl(CFG.limite)} = ${pct(CFG.taxaAlta)}, abaixo ${pct(CFG.taxaBaixa)}`; abrirFolha("menu"); };
 $("btnComoInstalar").onclick = () => { $("comoInstalar").hidden = !$("comoInstalar").hidden; };
-$("btnSair").onclick = () => { if (!confirm("Desconectar este celular? Para voltar, cole o código de conexão de novo.")) return; NUVEM.desconectar(); location.reload(); };
+$("btnSair").onclick = () => { if (!confirm("Desconectar este celular? Para voltar, cole o código de conexão de novo.")) return; avDesligar().catch(() => {}).finally(() => { NUVEM.desconectar(); location.reload(); }); };
 
 // ---------------------------------------------------------------- atualizar pelo Quali (na nuvem, sem PC)
 // O botão só manda a nuvem começar. A nuvem consulta 1 cliente a cada 10 s sozinha: pode fechar o app ou desligar a tela.
@@ -616,6 +616,48 @@ $("cLigar").onclick = () => {
   if (confirm(`Mandar o 1º template para ${cobr.naVez} cliente(s) e deixar ligado? Cada envio é cobrado pelo WhatsApp.`)) cobrChamar({ acao: "ligar", ligado: true }, "Ligada");
 };
 
+// ---------------------------------------------------------------- avisos no celular quando o robô para (função "aviso" da nuvem)
+const podeAvisar = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const avInscricao = async () => podeAvisar() ? (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
+const avAparelho = () => (navigator.userAgent.match(/\(([^)]*)\)/) || ["", ""])[1].slice(0, 60);
+const avMandar = s => { const j = s.toJSON(); return nuvemChamar("aviso", { acao: "inscrever", endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, aparelho: avAparelho() }); };
+const b64Bytes = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+function avPintar(e) {
+  $("avLigar").disabled = false; $("avLigar").textContent = e.ligado ? "Desligar neste celular" : "Ligar avisos"; $("avLigar").classList.toggle("sec", !!e.ligado);
+  $("avLigar").dataset.ligado = e.ligado ? "1" : ""; $("avTestar").hidden = !e.ligado;
+  $("avEstado").textContent = e.ligado ? "Ligado neste celular." : "Desligado neste celular.";
+  $("avRobos").replaceChildren(...(e.robos || []).map(r => {
+    const p = e.problemas.filter(x => x.pc === r.pc).map(x => x.titulo), min = Math.max(0, Math.round((new Date(e.agora) - new Date(r.visto)) / 60000));
+    return el("p", { className: "mut", textContent: `${r.nome || "Computador"}: ${p.length ? p.join(", ") : r.rodando ? "robô rodando" : "robô pausado"} · ${min < 2 ? "sinal agora" : min < 120 ? `último sinal há ${min} min` : `último sinal ${fmtQuando(r.visto)}`}` });
+  }));
+}
+async function avFazer(fn, ok) {
+  $("avErro").textContent = ""; $("avLigar").disabled = $("avTestar").disabled = true;
+  try { avPintar(await fn()); if (ok) aviso(ok); } catch (x) { $("avErro").textContent = x.message; }
+  $("avLigar").disabled = $("avTestar").disabled = false;
+}
+async function avLigar() {
+  if (!podeAvisar()) throw new Error("Este navegador não aceita avisos. Abra pelo Chrome do Android.");
+  if (await Notification.requestPermission() !== "granted") throw new Error("O celular bloqueou as notificações. Toque no cadeado ao lado do endereço › Permissões › Notificações › Permitir. No app instalado, vá em Configurações do Android › Apps › Perfecta › Notificações.");
+  const { chave } = await nuvemChamar("aviso", { acao: "chave" }), sw = await navigator.serviceWorker.ready;
+  let s;
+  try { s = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bytes(chave) }); }
+  catch (e) { throw new Error("O celular não conseguiu ligar os avisos. Confira a internet e tente de novo."); }
+  return avMandar(s);
+}
+async function avDesligar() {
+  const s = await avInscricao(), e = await nuvemChamar("aviso", { acao: "sair", endpoint: s ? s.endpoint : "" });
+  if (s) await s.unsubscribe();
+  return e;
+}
+$("btnAvisos").onclick = () => { fecharFolhas(); $("avEstado").textContent = "Carregando…"; $("janelaAvisos").showModal();
+  avFazer(async () => { const s = await avInscricao(); return nuvemChamar("aviso", { acao: "estado", endpoint: s ? s.endpoint : "" }); }); };
+$("avFechar").onclick = () => $("janelaAvisos").close();
+$("avLigar").onclick = () => $("avLigar").dataset.ligado ? avFazer(avDesligar, "Avisos desligados") : avFazer(avLigar, "Avisos ligados");
+$("avTestar").onclick = () => avFazer(async () => nuvemChamar("aviso", { acao: "testar", endpoint: (await avInscricao() || {}).endpoint }), "Teste enviado");
+// o endereço do aviso pode mudar com o tempo: ao abrir o app, manda o atual de novo
+const avRenovar = async () => { try { const s = await avInscricao(); if (s && NUVEM.conectado() && Notification.permission === "granted") await avMandar(s); } catch (e) {} };
+
 // ---------------------------------------------------------------- desenhar / carregar
 function desenhar() {
   document.body.classList.toggle("sem-comissao", ocultar);
@@ -639,6 +681,7 @@ async function iniciar() {
   try { const v = sessionStorage.getItem("perfectaVista"); if (v) mostrarVista(v); } catch (e) {}
   await carregar();
   NUVEM.sincronizar().then(r => { if (!r.ok && r.erro) aviso(r.erro); });
+  avRenovar();
 }
 $("formLogin").onsubmit = async e => {
   e.preventDefault();
